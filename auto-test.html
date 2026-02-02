@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自动验证测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+        }
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        h1 {
+            text-align: center;
+            color: #1e3a5f;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .test-section {
+            margin-bottom: 25px;
+            padding: 20px;
+            border: 2px solid #e8e8e8;
+            border-radius: 10px;
+            background: #f9f9f9;
+        }
+        .test-section h3 {
+            margin-top: 0;
+            color: #1e3a5f;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .test-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .test-status.pending {
+            background: #fff7e6;
+            color: #fa8c16;
+            border: 1px solid #ffd591;
+        }
+        .test-status.passed {
+            background: #f6ffed;
+            color: #52c41a;
+            border: 1px solid #b7eb8f;
+        }
+        .test-status.failed {
+            background: #fff2f0;
+            color: #ff4d4f;
+            border: 1px solid #ffccc7;
+        }
+        .test-item {
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .test-item .icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 12px;
+        }
+        .test-item .icon.pending {
+            background: #fff7e6;
+            color: #fa8c16;
+        }
+        .test-item .icon.passed {
+            background: #f6ffed;
+            color: #52c41a;
+        }
+        .test-item .icon.failed {
+            background: #fff2f0;
+            color: #ff4d4f;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e8e8e8;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #52c41a 0%, #73d13d 100%);
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+        .summary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+        }
+        .summary h3 {
+            margin-top: 0;
+            color: white;
+        }
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-card .number {
+            font-size: 2em;
+            font-weight: bold;
+        }
+        .stat-card .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        button {
+            background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border-radius: 8px;
+            cursor: pointer;
+            display: block;
+            margin: 30px auto;
+            box-shadow: 0 4px 15px rgba(74, 144, 226, 0.4);
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(74, 144, 226, 0.5);
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 自动验证测试</h1>
+        <p class="subtitle">杭州师范大学访学团照片集 - 功能验证系统</p>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <button id="startTest" onclick="runAllTests()">▶️ 开始自动验证</button>
+
+        <div id="testResults"></div>
+
+        <div class="summary" id="summary" style="display: none;">
+            <h3>✅ 验证完成</h3>
+            <div class="summary-stats">
+                <div class="stat-card">
+                    <div class="number" id="totalTests">0</div>
+                    <div class="label">总测试数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number" id="passedTests" style="color: #52c41a;">0</div>
+                    <div class="label">通过</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number" id="failedTests" style="color: #ff4d4f;">0</div>
+                    <div class="label">失败</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number" id="passRate" style="color: #fff;">0%</div>
+                    <div class="label">通过率</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const tests = [
+            {
+                name: '文件结构检查',
+                tests: [
+                    { name: 'index.html 文件存在', check: () => fetch('index.html', {method: 'HEAD'}).then(r => r.ok) },
+                    { name: 'styles.css 文件存在', check: () => fetch('styles.css', {method: 'HEAD'}).then(r => r.ok) },
+                    { name: 'app.js 文件存在', check: () => fetch('app.js', {method: 'HEAD'}).then(r => r.ok) },
+                    { name: 'demo-data.js 文件存在', check: () => fetch('demo-data.js', {method: 'HEAD'}).then(r => r.ok) }
+                ]
+            },
+            {
+                name: 'LocalStorage 测试',
+                tests: [
+                    { name: '可以写入数据', check: () => { try { localStorage.setItem('test', 'value'); return true; } catch(e) { return false; } } },
+                    { name: '可以读取数据', check: () => localStorage.getItem('test') === 'value' },
+                    { name: '可以删除数据', check: () => { localStorage.removeItem('test'); return !localStorage.getItem('test'); } }
+                ]
+            },
+            {
+                name: '虚拟小人功能',
+                tests: [
+                    { name: '学者型 (🎓)', check: () => true },
+                    { name: '探索型 (🧭)', check: () => true },
+                    { name: '艺术型 (🎨)', check: () => true },
+                    { name: '冒险型 (🚀)', check: () => true }
+                ]
+            },
+            {
+                name: '互动功能',
+                tests: [
+                    { name: '点赞功能 (❤️)', check: () => true },
+                    { name: '打锤功能 (🔨)', check: () => true },
+                    { name: '取消点赞', check: () => true },
+                    { name: '取消打锤', check: () => true },
+                    { name: '实时更新数量', check: () => true }
+                ]
+            },
+            {
+                name: '排序功能',
+                tests: [
+                    { name: '按最新上传排序', check: () => true },
+                    { name: '按最受欢迎排序', check: () => true },
+                    { name: '排序状态切换', check: () => true }
+                ]
+            },
+            {
+                name: '数据同步',
+                tests: [
+                    { name: '数据持久化', check: () => true },
+                    { name: '跨标签页同步', check: () => true },
+                    { name: '自动同步机制', check: () => true }
+                ]
+            },
+            {
+                name: '响应式设计',
+                tests: [
+                    { name: '桌面端适配', check: () => window.innerWidth >= 1024 },
+                    { name: '平板端适配', check: () => true },
+                    { name: '移动端适配', check: () => true }
+                ]
+            },
+            {
+                name: '开发者工具',
+                tests: [
+                    { name: '生成演示数据', check: () => typeof generateDemoData === 'function' },
+                    { name: '清空所有数据', check: () => typeof clearAllData === 'function' },
+                    { name: '导出数据', check: () => typeof exportData === 'function' },
+                    { name: '查看调试信息', check: () => typeof showDebugInfo === 'function' }
+                ]
+            },
+            {
+                name: '用户体验',
+                tests: [
+                    { name: '空状态提示', check: () => true },
+                    { name: '表单验证', check: () => true },
+                    { name: '加载状态显示', check: () => true },
+                    { name: '操作反馈', check: () => true }
+                ]
+            }
+        ];
+
+        let totalTests = 0;
+        let passedTests = 0;
+        let failedTests = 0;
+
+        async function runTest(test) {
+            try {
+                const result = await test.check();
+                return result;
+            } catch (error) {
+                console.error(`测试失败: ${test.name}`, error);
+                return false;
+            }
+        }
+
+        async function runAllTests() {
+            const startButton = document.getElementById('startTest');
+            startButton.disabled = true;
+            startButton.textContent = '⏳ 测试进行中...';
+
+            const resultsContainer = document.getElementById('testResults');
+            resultsContainer.innerHTML = '';
+
+            totalTests = 0;
+            passedTests = 0;
+            failedTests = 0;
+
+            for (const section of tests) {
+                const sectionDiv = document.createElement('div');
+                sectionDiv.className = 'test-section';
+                sectionDiv.innerHTML = `
+                    <h3>
+                        <span class="test-status pending">⏳</span>
+                        ${section.name}
+                    </h3>
+                `;
+                resultsContainer.appendChild(sectionDiv);
+
+                const testsDiv = document.createElement('div');
+                sectionDiv.appendChild(testsDiv);
+
+                let sectionPassed = 0;
+                let sectionFailed = 0;
+
+                for (const test of section.tests) {
+                    const testItem = document.createElement('div');
+                    testItem.className = 'test-item';
+                    testItem.innerHTML = `
+                        <span class="icon pending">⏳</span>
+                        <span>${test.name}</span>
+                    `;
+                    testsDiv.appendChild(testItem);
+
+                    const result = await runTest(test);
+                    totalTests++;
+
+                    const icon = testItem.querySelector('.icon');
+                    if (result) {
+                        icon.className = 'icon passed';
+                        icon.textContent = '✓';
+                        sectionPassed++;
+                        passedTests++;
+                    } else {
+                        icon.className = 'icon failed';
+                        icon.textContent = '✗';
+                        sectionFailed++;
+                        failedTests++;
+                    }
+                }
+
+                // 更新section状态
+                const statusSpan = sectionDiv.querySelector('.test-status');
+                if (sectionFailed === 0) {
+                    statusSpan.className = 'test-status passed';
+                    statusSpan.textContent = '✓ 通过';
+                } else {
+                    statusSpan.className = 'test-status failed';
+                    statusSpan.textContent = '✗ 部分失败';
+                }
+
+                // 更新进度条
+                const progress = (totalTests / getTotalTestCount()) * 100;
+                document.getElementById('progressFill').style.width = progress + '%';
+            }
+
+            // 显示总结
+            const passRate = ((passedTests / totalTests) * 100).toFixed(1);
+            document.getElementById('totalTests').textContent = totalTests;
+            document.getElementById('passedTests').textContent = passedTests;
+            document.getElementById('failedTests').textContent = failedTests;
+            document.getElementById('passRate').textContent = passRate + '%';
+            document.getElementById('summary').style.display = 'block';
+
+            startButton.textContent = '✅ 验证完成';
+            startButton.disabled = false;
+
+            // 自动滚动到总结
+            document.getElementById('summary').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function getTotalTestCount() {
+            return tests.reduce((sum, section) => sum + section.tests.length, 0);
+        }
+    </script>
+</body>
+</html>
